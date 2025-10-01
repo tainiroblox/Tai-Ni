@@ -1,0 +1,170 @@
+--// Air Walk Script Full
+--// By TaiNi roblox
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+-- GUI
+local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+screenGui.Name = "AirWalkGui"
+
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 45, 0, 24)
+mainFrame.Position = UDim2.new(0.5, -22, 0.8, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+
+local UICorner = Instance.new("UICorner", mainFrame)
+UICorner.CornerRadius = UDim.new(0, 8)
+
+local shadow = Instance.new("ImageLabel", mainFrame)
+shadow.ZIndex = -1
+shadow.Position = UDim2.new(0, -15, 0, -15)
+shadow.Size = UDim2.new(1, 30, 1, 30)
+shadow.Image = "rbxassetid://1316045217"
+shadow.ImageTransparency = 0.5
+shadow.BackgroundTransparency = 1
+
+local toggle = Instance.new("TextButton", mainFrame)
+toggle.Size = UDim2.new(1,0,1,0)
+toggle.BackgroundTransparency = 1
+toggle.Text = "OFF"
+toggle.TextColor3 = Color3.fromRGB(255,255,255)
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 14
+
+-- + and -
+local plusBtn = Instance.new("TextButton")
+plusBtn.Size = UDim2.new(0.5, 0, 1, 0)
+plusBtn.Position = UDim2.new(0, 0, 0, 0)
+plusBtn.Text = "+"
+plusBtn.Font = Enum.Font.GothamBold
+plusBtn.TextSize = 18
+plusBtn.TextColor3 = Color3.new(1,1,1)
+plusBtn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+plusBtn.Visible = false
+plusBtn.Parent = mainFrame
+
+local minusBtn = plusBtn:Clone()
+minusBtn.Text = "-"
+minusBtn.Position = UDim2.new(0.5, 0, 0, 0)
+minusBtn.Parent = mainFrame
+minusBtn.Visible = false
+
+-- Height label
+local heightLabel = Instance.new("TextLabel", mainFrame)
+heightLabel.Size = UDim2.new(1,0,0,20)
+heightLabel.Position = UDim2.new(1, 5, 0, 2)
+heightLabel.BackgroundTransparency = 1
+heightLabel.TextColor3 = Color3.new(1,1,1)
+heightLabel.Font = Enum.Font.Gotham
+heightLabel.TextSize = 14
+heightLabel.TextXAlignment = Enum.TextXAlignment.Left
+heightLabel.Visible = false
+
+-- Drag
+local dragging, dragInput, dragStart, startPos
+mainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+		mainFrame:TweenSize(UDim2.new(0,50,0,28), "Out", "Quad", 0.2, true)
+	end
+end)
+
+mainFrame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+mainFrame.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+		mainFrame:TweenSize(UDim2.new(0,45,0,24), "Out", "Quad", 0.2, true)
+	end
+end)
+
+-- AirWalk variables
+local enabled = false
+local ring
+
+local function createRing()
+	ring = Instance.new("Part")
+	ring.Anchored = false
+	ring.CanCollide = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(6,0.2,6)
+	ring.Color = Color3.fromRGB(0,255,200)
+	ring.Material = Enum.Material.Neon
+	ring.Parent = character
+	local weld = Instance.new("Weld", ring)
+	weld.Part0 = hrp
+	weld.Part1 = ring
+	weld.C0 = CFrame.new(0,-3,0) * CFrame.Angles(math.rad(90),0,0)
+end
+
+local function removeRing()
+	if ring then
+		ring:Destroy()
+		ring = nil
+	end
+end
+
+-- Toggle
+toggle.MouseButton1Click:Connect(function()
+	enabled = not enabled
+	if enabled then
+		toggle.Text = "ON"
+		mainFrame:TweenSize(UDim2.new(0,60,0,30), "Out", "Quad", 0.25, true)
+		plusBtn.Visible = true
+		minusBtn.Visible = true
+		heightLabel.Visible = true
+		createRing()
+	else
+		toggle.Text = "OFF"
+		mainFrame:TweenSize(UDim2.new(0,45,0,24), "Out", "Quad", 0.25, true)
+		plusBtn.Visible = false
+		minusBtn.Visible = false
+		heightLabel.Visible = false
+		removeRing()
+	end
+end)
+
+-- Move up
+plusBtn.MouseButton1Click:Connect(function()
+	if enabled then
+		local goal = {CFrame = hrp.CFrame + Vector3.new(0,6,0)}
+		local tween = TweenService:Create(hrp, TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+		tween:Play()
+	end
+end)
+
+-- Move down
+minusBtn.MouseButton1Click:Connect(function()
+	if enabled then
+		hrp.CFrame = hrp.CFrame - Vector3.new(0,3,0)
+	end
+end)
+
+-- Update height label
+RunService.RenderStepped:Connect(function()
+	if enabled and hrp then
+		heightLabel.Text = "Y: "..math.floor(hrp.Position.Y)
+	en
